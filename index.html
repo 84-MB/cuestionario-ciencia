@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cuestionario sobre concepciones filosóficas de la ciencia</title>
+  <meta name="description" content="Cuestionario exploratorio y anónimo sobre concepciones filosóficas de la ciencia. Calcula resultados localmente en el navegador." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-grid">
+      <div>
+        <p class="eyebrow">Cuestionario exploratorio</p>
+        <h1>Concepciones filosóficas de la ciencia</h1>
+        <p class="lead">Un test anónimo para explorar afinidades con realismo científico, demarcación, historicismo, formalización, explicación, unidad de la ciencia y valores epistémicos.</p>
+      </div>
+      <div class="privacy-card">
+        <strong>Privacidad</strong>
+        <p>Las respuestas se calculan en tu navegador. Este sitio no pide correo, no tiene base de datos y no guarda tus respuestas.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel intro" id="intro">
+      <h2>Antes de empezar</h2>
+      <p>Este cuestionario no mide inteligencia, conocimiento científico ni “superioridad” filosófica. Solo ofrece una orientación sobre tu manera de entender la ciencia.</p>
+      <ul>
+        <li><strong>Escala Likert:</strong> responde del 1 al 7 según tu grado de acuerdo.</li>
+        <li><strong>Elección forzada:</strong> elige la opción más cercana a tu posición, aunque ninguna sea perfecta.</li>
+        <li><strong>Resultado:</strong> verás puntajes por eje y una interpretación aproximada.</li>
+      </ul>
+      <button class="primary" id="startBtn">Empezar cuestionario</button>
+    </section>
+
+    <form id="quizForm" class="hidden" novalidate>
+      <section class="panel progress-panel">
+        <div class="progress-top">
+          <span id="progressText">0% completado</span>
+          <button type="button" class="ghost" id="resetBtn">Reiniciar</button>
+        </div>
+        <div class="progress-bar" aria-hidden="true"><div id="progressFill"></div></div>
+      </section>
+
+      <section class="panel">
+        <h2>Parte I: afirmaciones</h2>
+        <p class="muted">1 = totalmente en desacuerdo · 4 = punto medio · 7 = totalmente de acuerdo</p>
+        <div id="likertQuestions"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Parte II: elección forzada</h2>
+        <p class="muted">Elige la afirmación más cercana a tu postura. Estas preguntas ayudan a distinguir posiciones cercanas.</p>
+        <div id="forcedQuestions"></div>
+      </section>
+
+      <section class="actions panel">
+        <button type="submit" class="primary">Ver mi resultado</button>
+        <p id="validationMsg" class="validation" role="alert"></p>
+      </section>
+    </form>
+
+    <section class="panel results hidden" id="results" aria-live="polite">
+      <div class="results-header">
+        <div>
+          <p class="eyebrow">Resultado orientativo</p>
+          <h2 id="profileTitle">Perfil</h2>
+        </div>
+        <div class="score-badge"><span id="mainScore">0</span><small>/100</small></div>
+      </div>
+      <p id="profileSummary" class="profile-summary"></p>
+
+      <div class="result-actions">
+        <button class="secondary" id="copyBtn" type="button">Copiar resultado</button>
+        <button class="secondary" id="printBtn" type="button">Imprimir / guardar PDF</button>
+        <button class="ghost" id="againBtn" type="button">Responder otra vez</button>
+      </div>
+
+      <h3>Puntajes por eje</h3>
+      <div id="axisResults" class="axis-results"></div>
+
+      <h3>Lectura filosófica</h3>
+      <div id="interpretation" class="interpretation"></div>
+
+      <details class="method-box">
+        <summary>Cómo se calcula</summary>
+        <p>Los puntajes se normalizan de 0 a 100. Algunos ítems están invertidos para reducir respuestas automáticas o efecto techo. El perfil final combina los ejes con las preguntas de elección forzada. No es una escala validada psicométricamente.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Cuestionario divulgativo. Procesamiento local, sin almacenamiento de datos personales.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

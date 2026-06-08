@@ -1,0 +1,429 @@
+const axes = {
+  REAL: { name: "Realismo científico", description: "Grado en que consideras que la ciencia capta aspectos reales del mundo, aunque sea de forma falible." },
+  DEM: { name: "Demarcación", description: "Importancia que das a distinguir ciencia, pseudociencia y charlatanería mediante criterios públicos." },
+  HIST: { name: "Historicismo", description: "Peso que das a historia, comunidades, matrices, tradiciones y cambios conceptuales." },
+  RAT: { name: "Racionalismo metodológico", description: "Valor que das a coherencia, crítica racional, claridad inferencial y evaluación comparativa." },
+  FORM: { name: "Formalización y medición", description: "Importancia que das a precisión conceptual, medición, modelos formales y estructura lógica." },
+  EXPL: { name: "Explicación científica", description: "Importancia que das a explicar, no solo predecir, mediante mecanismos, funciones, modelos o estructuras." },
+  UNITY: { name: "Unidad e integración", description: "Grado en que exiges compatibilidad entre ciencias sin reducirlas necesariamente a una sola disciplina." },
+  VAL: { name: "Valores y objetividad", description: "Modo en que entiendes la objetividad, los valores epistémicos y los controles públicos de error." }
+};
+
+const likertQuestions = [
+  { id: "q1", axis: "REAL", text: "Las teorías científicas exitosas describen, aunque sea aproximadamente, aspectos reales del mundo." },
+  { id: "q2", axis: "REAL", text: "Las entidades no observables postuladas por una teoría pueden ser reales si cumplen un papel explicativo fuerte." },
+  { id: "q3", axis: "REAL", text: "El éxito predictivo sostenido de una teoría es una razón importante para creer que capta algo real." },
+  { id: "q4", axis: "REAL", reverse: true, text: "Las teorías científicas deberían entenderse solo como instrumentos útiles, sin compromiso con la verdad." },
+  { id: "q5", axis: "REAL", reverse: true, text: "Preguntar si una teoría es verdadera suele ser menos importante que preguntar si funciona." },
+
+  { id: "q6", axis: "DEM", text: "Es posible distinguir ciencia de pseudociencia, aunque no exista una regla única y perfecta." },
+  { id: "q7", axis: "DEM", text: "Una teoría que se inmuniza frente a toda refutación es epistemológicamente sospechosa." },
+  { id: "q8", axis: "DEM", text: "La claridad conceptual es necesaria para que una disciplina sea científicamente seria." },
+  { id: "q9", axis: "DEM", text: "Las prácticas científicas deben tener mecanismos públicos de corrección de errores." },
+  { id: "q10", axis: "DEM", reverse: true, text: "Si una comunidad considera valiosa una práctica, eso basta para tratarla como conocimiento científico." },
+
+  { id: "q11", axis: "HIST", text: "La historia de la ciencia muestra que los criterios científicos cambian con el tiempo." },
+  { id: "q12", axis: "HIST", text: "Los científicos trabajan dentro de tradiciones que condicionan qué ven como problema legítimo." },
+  { id: "q13", axis: "HIST", text: "Los cambios científicos importantes no son solo acumulación de datos." },
+  { id: "q14", axis: "HIST", text: "Las comunidades científicas influyen en lo que cuenta como evidencia." },
+  { id: "q15", axis: "HIST", reverse: true, text: "Para entender la ciencia basta con estudiar su método lógico, no su historia." },
+
+  { id: "q16", axis: "RAT", text: "Aunque la ciencia sea histórica, sus cambios pueden evaluarse racionalmente." },
+  { id: "q17", axis: "RAT", text: "Algunas teorías son objetivamente mejores que otras por su poder explicativo y empírico." },
+  { id: "q18", axis: "RAT", text: "La coherencia lógica y conceptual es una virtud científica fuerte." },
+  { id: "q19", axis: "RAT", text: "La ciencia debe evitar conceptos oscuros o inflados." },
+  { id: "q20", axis: "RAT", reverse: true, text: "En ciencia, la creatividad conceptual importa más que la coherencia lógica." },
+
+  { id: "q21", axis: "FORM", text: "La formalización matemática o lógica mejora una teoría cuando aclara sus relaciones internas." },
+  { id: "q22", axis: "FORM", text: "Una disciplina madura debería intentar precisar sus conceptos tanto como sea posible." },
+  { id: "q23", axis: "FORM", text: "La medición rigurosa es una aspiración central de la ciencia." },
+  { id: "q24", axis: "FORM", text: "La ambigüedad conceptual persistente es señal de inmadurez teórica." },
+  { id: "q25", axis: "FORM", reverse: true, text: "La formalización suele empobrecer la comprensión de fenómenos complejos." },
+
+  { id: "q26", axis: "EXPL", text: "Explicar científicamente no es solo predecir, sino mostrar relaciones, mecanismos, funciones o estructuras." },
+  { id: "q27", axis: "EXPL", text: "Una explicación debe decir por qué ocurre algo, no solo correlacionarlo." },
+  { id: "q28", axis: "EXPL", text: "Las explicaciones funcionales pueden ser científicas si son precisas y contrastables." },
+  { id: "q29", axis: "EXPL", text: "Las explicaciones mecanicistas son importantes, pero no agotan toda explicación científica." },
+  { id: "q30", axis: "EXPL", reverse: true, text: "Una predicción exitosa basta como explicación científica." },
+
+  { id: "q31", axis: "UNITY", text: "Las ciencias deberían ser compatibles entre sí." },
+  { id: "q32", axis: "UNITY", text: "La psicología no debería contradecir lo que se sabe en biología, evolución o neurociencia." },
+  { id: "q33", axis: "UNITY", text: "No toda ciencia debe reducirse a física para ser legítima." },
+  { id: "q34", axis: "UNITY", text: "Las ciencias especiales tienen cierta autonomía conceptual y metodológica." },
+  { id: "q35", axis: "UNITY", reverse: true, text: "Cada ciencia puede funcionar con sus propios criterios aunque sean incompatibles con otras ciencias." },
+
+  { id: "q36", axis: "VAL", text: "La ciencia tiene valores epistémicos internos, como precisión, coherencia, simplicidad y fecundidad." },
+  { id: "q37", axis: "VAL", text: "La objetividad científica depende más de controles públicos que de la neutralidad individual perfecta." },
+  { id: "q38", axis: "VAL", text: "Los valores sociales pueden influir en la ciencia sin convertirla necesariamente en pseudociencia." },
+  { id: "q39", axis: "VAL", text: "La mala ciencia puede usar lenguaje técnico y aun así estar guiada por intereses no epistémicos." },
+  { id: "q40", axis: "VAL", reverse: true, text: "Para ser objetiva, la ciencia debería estar completamente libre de valores." }
+];
+
+const forcedQuestions = [
+  {
+    id: "f1",
+    text: "¿Cuál afirmación representa mejor tu idea general de ciencia?",
+    options: [
+      { label: "La ciencia busca descubrir la estructura real del mundo mediante teorías contrastables.", profiles: { bunge: 7, mosterin: 5, structural: 5 } },
+      { label: "La ciencia construye modelos útiles para predecir e intervenir, sin comprometerse demasiado con su verdad.", profiles: { pragmatist: 7, instrumentalist: 7 } },
+      { label: "La ciencia funciona dentro de matrices históricas que definen problemas, métodos y soluciones aceptables.", profiles: { kuhn: 8, lakatos: 3 } },
+      { label: "La ciencia es una práctica social de producción de conocimiento, influida por instituciones, valores e intereses.", profiles: { constructivist: 7, kuhn: 4 } }
+    ]
+  },
+  {
+    id: "f2",
+    text: "¿Qué te parece más grave en una teoría?",
+    options: [
+      { label: "Que no tenga contrastación empírica clara.", profiles: { popper: 8, bunge: 5 } },
+      { label: "Que use conceptos oscuros o elásticos.", profiles: { mosterin: 8, bunge: 5 } },
+      { label: "Que no produzca nuevos problemas investigables.", profiles: { lakatos: 8, kuhn: 3 } },
+      { label: "Que no sea útil para intervenir o resolver problemas.", profiles: { pragmatist: 8, instrumentalist: 4 } }
+    ]
+  },
+  {
+    id: "f3",
+    text: "¿Qué hace científica a una explicación psicológica?",
+    options: [
+      { label: "Que identifique mecanismos causales compatibles con biología y neurociencia.", profiles: { bunge: 8 } },
+      { label: "Que establezca relaciones funcionales precisas y contrastables.", profiles: { pragmatist: 4, lakatos: 4, bunge: 3 } },
+      { label: "Que permita predicciones e intervenciones exitosas.", profiles: { pragmatist: 8, instrumentalist: 4 } },
+      { label: "Que se integre en un programa teórico progresivo.", profiles: { lakatos: 8 } }
+    ]
+  },
+  {
+    id: "f4",
+    text: "¿Cómo deberían manejarse las anomalías empíricas?",
+    options: [
+      { label: "Una anomalía seria puede bastar para rechazar una teoría si la contradicción es clara.", profiles: { popper: 8 } },
+      { label: "Una anomalía obliga a revisar teoría, métodos e hipótesis auxiliares antes de abandonar el programa.", profiles: { lakatos: 8, bunge: 4 } },
+      { label: "Las anomalías se comprenden dentro de la matriz disciplinaria que define los problemas legítimos.", profiles: { kuhn: 8 } },
+      { label: "Lo importante es si la teoría sigue siendo útil pese a sus anomalías.", profiles: { pragmatist: 7, instrumentalist: 5 } }
+    ]
+  },
+  {
+    id: "f5",
+    text: "¿Qué papel debería tener la formalización?",
+    options: [
+      { label: "Es central cuando permite definir conceptos, relaciones y mediciones con precisión.", profiles: { mosterin: 8, bunge: 5, structural: 5 } },
+      { label: "Es útil, pero no debe imponerse sobre la riqueza histórica de las prácticas científicas.", profiles: { kuhn: 5, constructivist: 3 } },
+      { label: "Debe usarse sobre todo si mejora predicción, intervención o control técnico.", profiles: { pragmatist: 6, instrumentalist: 5 } },
+      { label: "Es menos importante que diseñar pruebas severas de refutación.", profiles: { popper: 7 } }
+    ]
+  },
+  {
+    id: "f6",
+    text: "¿Cuál criterio te parece mejor para distinguir ciencia de pseudociencia?",
+    options: [
+      { label: "Falsabilidad o exposición real a posibles refutaciones.", profiles: { popper: 8 } },
+      { label: "Conceptos claros, mecanismos, evidencia, integración y control público de errores.", profiles: { bunge: 8, mosterin: 5 } },
+      { label: "Carácter progresivo o degenerativo de un programa de investigación.", profiles: { lakatos: 8 } },
+      { label: "No hay frontera fija; depende de prácticas, comunidades y contextos históricos.", profiles: { kuhn: 5, constructivist: 7 } }
+    ]
+  },
+  {
+    id: "f7",
+    text: "¿Qué afirmación te convence más sobre la verdad científica?",
+    options: [
+      { label: "La ciencia busca verdad aproximada sobre un mundo independiente.", profiles: { bunge: 7, mosterin: 5 } },
+      { label: "La ciencia conserva sobre todo estructuras y relaciones, aunque cambien las ontologías.", profiles: { structural: 9, mosterin: 3 } },
+      { label: "La verdad científica debe entenderse dentro de marcos conceptuales históricos.", profiles: { kuhn: 6, constructivist: 4 } },
+      { label: "La verdad importa menos que la capacidad de predicción e intervención.", profiles: { instrumentalist: 8, pragmatist: 6 } }
+    ]
+  },
+  {
+    id: "f8",
+    text: "¿Cuál imagen de la ciencia te parece más adecuada?",
+    options: [
+      { label: "Un sistema racional de teorías, datos, modelos y mecanismos integrados.", profiles: { bunge: 8, mosterin: 5 } },
+      { label: "Un conjunto de conceptos y teorías que deben analizarse con precisión lógica.", profiles: { mosterin: 8, structural: 3 } },
+      { label: "Una secuencia histórica de programas de investigación que compiten y se desarrollan.", profiles: { lakatos: 8, kuhn: 3 } },
+      { label: "Una práctica social e histórica sostenida por comunidades, instrumentos y valores.", profiles: { kuhn: 7, constructivist: 5 } }
+    ]
+  }
+];
+
+const profileInfo = {
+  bunge: {
+    title: "Realismo crítico sistemista",
+    authors: "Afinidad alta con Bunge",
+    summary: "Tiendes a entender la ciencia como una empresa racional, realista, integradora y exigente en términos de mecanismos, evidencia, claridad y demarcación."
+  },
+  mosterin: {
+    title: "Racionalismo analítico y conceptual",
+    authors: "Afinidad alta con Mosterín",
+    summary: "Tiendes a valorar la claridad conceptual, la formalización, la estructura lógica de las teorías y la precisión en medición, clasificación y explicación."
+  },
+  lakatos: {
+    title: "Racionalismo histórico de programas de investigación",
+    authors: "Afinidad alta con Lakatos",
+    summary: "Tiendes a evaluar las teorías como partes de programas de investigación progresivos o degenerativos, no por anomalías aisladas."
+  },
+  kuhn: {
+    title: "Historicismo kuhniano moderado",
+    authors: "Afinidad con Kuhn",
+    summary: "Tiendes a destacar matrices disciplinarias, comunidades, ejemplares y cambios conceptuales, sin necesariamente caer en relativismo fuerte."
+  },
+  popper: {
+    title: "Racionalismo crítico falsacionista",
+    authors: "Afinidad con Popper",
+    summary: "Tiendes a valorar la crítica, la exposición a refutaciones y la necesidad de que las teorías asuman riesgo empírico."
+  },
+  structural: {
+    title: "Realismo estructural moderado",
+    authors: "Afinidad con realismo estructural",
+    summary: "Tiendes a pensar que la ciencia capta sobre todo estructuras, relaciones y dependencias, aunque sus ontologías particulares puedan cambiar."
+  },
+  pragmatist: {
+    title: "Pragmatismo científico e intervencionista",
+    authors: "Afinidad con pragmatismo metodológico",
+    summary: "Tiendes a valorar la ciencia por su capacidad de resolver problemas, intervenir, orientar prácticas y producir consecuencias efectivas."
+  },
+  instrumentalist: {
+    title: "Instrumentalismo predictivo",
+    authors: "Afinidad con instrumentalismo",
+    summary: "Tiendes a entender las teorías más como instrumentos predictivos o prácticos que como descripciones verdaderas del mundo."
+  },
+  constructivist: {
+    title: "Constructivismo social moderado",
+    authors: "Afinidad con sociología de la ciencia",
+    summary: "Tiendes a enfatizar que la ciencia es una práctica social influida por comunidades, instituciones, valores e intereses históricos."
+  }
+};
+
+const startBtn = document.getElementById("startBtn");
+const resetBtn = document.getElementById("resetBtn");
+const quizForm = document.getElementById("quizForm");
+const intro = document.getElementById("intro");
+const likertContainer = document.getElementById("likertQuestions");
+const forcedContainer = document.getElementById("forcedQuestions");
+const validationMsg = document.getElementById("validationMsg");
+const progressText = document.getElementById("progressText");
+const progressFill = document.getElementById("progressFill");
+const results = document.getElementById("results");
+const axisResults = document.getElementById("axisResults");
+const interpretation = document.getElementById("interpretation");
+const copyBtn = document.getElementById("copyBtn");
+const printBtn = document.getElementById("printBtn");
+const againBtn = document.getElementById("againBtn");
+
+let lastResultText = "";
+
+function renderLikert() {
+  likertContainer.innerHTML = likertQuestions.map((q, index) => {
+    const scale = Array.from({ length: 7 }, (_, i) => {
+      const value = i + 1;
+      const label = value === 1 ? "Desac." : value === 4 ? "Medio" : value === 7 ? "Acuerdo" : "";
+      return `<label><input type="radio" name="${q.id}" value="${value}" required><strong>${value}</strong><small>${label}</small></label>`;
+    }).join("");
+    return `
+      <article class="question-card" data-question="${q.id}">
+        <div class="question-kicker">${index + 1}. ${axes[q.axis].name}${q.reverse ? " · ítem invertido" : ""}</div>
+        <p class="question-text">${q.text}</p>
+        <div class="scale" role="radiogroup" aria-label="${q.text}">${scale}</div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderForced() {
+  forcedContainer.innerHTML = forcedQuestions.map((q, index) => {
+    const options = q.options.map((opt, optIndex) => `
+      <label>
+        <input type="radio" name="${q.id}" value="${optIndex}" required>
+        <span>${opt.label}</span>
+      </label>
+    `).join("");
+    return `
+      <article class="question-card" data-question="${q.id}">
+        <div class="question-kicker">Elección ${index + 1}</div>
+        <p class="question-text">${q.text}</p>
+        <div class="choice" role="radiogroup" aria-label="${q.text}">${options}</div>
+      </article>
+    `;
+  }).join("");
+}
+
+function normalizeMean(values) {
+  if (!values.length) return 0;
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  return Math.round(((mean - 1) / 6) * 100);
+}
+
+function getAnsweredCount() {
+  const total = likertQuestions.length + forcedQuestions.length;
+  const answeredLikert = likertQuestions.filter(q => quizForm.querySelector(`input[name="${q.id}"]:checked`)).length;
+  const answeredForced = forcedQuestions.filter(q => quizForm.querySelector(`input[name="${q.id}"]:checked`)).length;
+  return { answered: answeredLikert + answeredForced, total };
+}
+
+function updateProgress() {
+  const { answered, total } = getAnsweredCount();
+  const pct = Math.round((answered / total) * 100);
+  progressText.textContent = `${pct}% completado (${answered}/${total})`;
+  progressFill.style.width = `${pct}%`;
+}
+
+function calculateResults() {
+  const axisRaw = Object.fromEntries(Object.keys(axes).map(axis => [axis, []]));
+
+  for (const q of likertQuestions) {
+    const selected = quizForm.querySelector(`input[name="${q.id}"]:checked`);
+    if (!selected) throw new Error("Faltan preguntas Likert.");
+    let value = Number(selected.value);
+    if (q.reverse) value = 8 - value;
+    axisRaw[q.axis].push(value);
+  }
+
+  const axisScores = Object.fromEntries(Object.entries(axisRaw).map(([axis, values]) => [axis, normalizeMean(values)]));
+
+  const profileScores = {
+    bunge: axisScores.REAL * 0.18 + axisScores.DEM * 0.24 + axisScores.UNITY * 0.20 + axisScores.EXPL * 0.18 + axisScores.RAT * 0.12 + axisScores.FORM * 0.08,
+    mosterin: axisScores.RAT * 0.28 + axisScores.FORM * 0.30 + axisScores.DEM * 0.14 + axisScores.REAL * 0.10 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.08,
+    lakatos: axisScores.HIST * 0.22 + axisScores.RAT * 0.22 + axisScores.DEM * 0.18 + axisScores.EXPL * 0.16 + axisScores.VAL * 0.12 + axisScores.REAL * 0.10,
+    kuhn: axisScores.HIST * 0.42 + axisScores.VAL * 0.18 + axisScores.EXPL * 0.10 + axisScores.RAT * 0.10 + (100 - axisScores.DEM) * 0.10 + (100 - axisScores.FORM) * 0.10,
+    popper: axisScores.DEM * 0.34 + axisScores.RAT * 0.20 + axisScores.REAL * 0.12 + axisScores.FORM * 0.10 + (100 - axisScores.HIST) * 0.12 + axisScores.EXPL * 0.12,
+    structural: axisScores.REAL * 0.24 + axisScores.FORM * 0.26 + axisScores.RAT * 0.16 + axisScores.HIST * 0.14 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.10,
+    pragmatist: axisScores.EXPL * 0.18 + axisScores.VAL * 0.14 + axisScores.HIST * 0.14 + (100 - axisScores.FORM) * 0.16 + (100 - axisScores.REAL) * 0.18 + (100 - axisScores.DEM) * 0.10 + axisScores.UNITY * 0.10,
+    instrumentalist: (100 - axisScores.REAL) * 0.40 + (100 - axisScores.DEM) * 0.18 + (100 - axisScores.FORM) * 0.18 + axisScores.EXPL * 0.10 + axisScores.VAL * 0.07 + axisScores.HIST * 0.07,
+    constructivist: axisScores.HIST * 0.34 + axisScores.VAL * 0.26 + (100 - axisScores.DEM) * 0.16 + (100 - axisScores.REAL) * 0.14 + (100 - axisScores.RAT) * 0.10
+  };
+
+  for (const fq of forcedQuestions) {
+    const selected = quizForm.querySelector(`input[name="${fq.id}"]:checked`);
+    if (!selected) throw new Error("Faltan preguntas de elección forzada.");
+    const opt = fq.options[Number(selected.value)];
+    for (const [profile, points] of Object.entries(opt.profiles)) {
+      profileScores[profile] += points;
+    }
+  }
+
+  const sortedProfiles = Object.entries(profileScores).sort((a, b) => b[1] - a[1]);
+  return { axisScores, profileScores, sortedProfiles };
+}
+
+function level(score) {
+  if (score >= 85) return "muy alto";
+  if (score >= 70) return "alto";
+  if (score >= 55) return "medio-alto";
+  if (score >= 40) return "medio";
+  if (score >= 25) return "bajo";
+  return "muy bajo";
+}
+
+function buildInterpretation(axisScores, sortedProfiles) {
+  const [topKey, topScore] = sortedProfiles[0];
+  const secondKey = sortedProfiles[1][0];
+  const top = profileInfo[topKey];
+  const second = profileInfo[secondKey];
+
+  const cards = [];
+  cards.push(`<div class="interpretation-card"><strong>Perfil principal:</strong> ${top.title}. ${top.summary}</div>`);
+  cards.push(`<div class="interpretation-card"><strong>Perfil secundario:</strong> ${second.title}. Esto sugiere una afinidad complementaria con ${second.authors.toLowerCase()}.</div>`);
+
+  if (axisScores.DEM >= 75 && axisScores.HIST >= 70) {
+    cards.push(`<div class="interpretation-card"><strong>Matiz relevante:</strong> combinas demarcación fuerte con sensibilidad histórica. Esto suele acercarse más a Lakatos o a un Kuhn moderado que a un falsacionismo simple.</div>`);
+  }
+  if (axisScores.REAL >= 75 && axisScores.FORM >= 75) {
+    cards.push(`<div class="interpretation-card"><strong>Rasgo filosófico:</strong> tu realismo no aparece como intuición vaga, sino ligado a precisión conceptual, estructura teórica y medición.</div>`);
+  }
+  if (axisScores.UNITY >= 75 && axisScores.EXPL >= 75) {
+    cards.push(`<div class="interpretation-card"><strong>Explicación:</strong> valoras explicaciones integradas entre ciencias, sin reducir necesariamente toda explicación a una sola disciplina.</div>`);
+  }
+  if (axisScores.VAL >= 70) {
+    cards.push(`<div class="interpretation-card"><strong>Objetividad:</strong> pareces entender la objetividad como resultado de controles públicos, valores epistémicos y corrección de errores, no como neutralidad psicológica perfecta.</div>`);
+  }
+  return cards.join("");
+}
+
+function renderResults(data) {
+  const { axisScores, sortedProfiles } = data;
+  const [topKey, topScore] = sortedProfiles[0];
+  const top = profileInfo[topKey];
+  const roundedMain = Math.round(Math.min(100, topScore));
+
+  document.getElementById("profileTitle").textContent = `${top.title}`;
+  document.getElementById("mainScore").textContent = roundedMain;
+  document.getElementById("profileSummary").textContent = `${top.authors}. ${top.summary}`;
+
+  axisResults.innerHTML = Object.entries(axes).map(([axis, info]) => {
+    const score = axisScores[axis];
+    return `
+      <div class="axis-row">
+        <div class="axis-name">${info.name}<br><small class="muted">${level(score)}</small></div>
+        <div class="axis-track" aria-hidden="true"><div class="axis-fill" style="width:${score}%"></div></div>
+        <div class="axis-score">${score}</div>
+      </div>
+    `;
+  }).join("");
+
+  interpretation.innerHTML = buildInterpretation(axisScores, sortedProfiles);
+
+  const axisText = Object.entries(axes).map(([axis, info]) => `- ${info.name}: ${axisScores[axis]}/100 (${level(axisScores[axis])})`).join("\n");
+  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], i) => `${i + 1}. ${profileInfo[key].title}: ${Math.round(Math.min(100, score))}/100`).join("\n");
+  lastResultText = `Resultado del cuestionario sobre concepciones filosóficas de la ciencia\n\nPerfil principal: ${top.title}\n${top.authors}\n${top.summary}\n\nPuntajes por eje:\n${axisText}\n\nPerfiles más cercanos:\n${profilesText}\n\nNota: resultado exploratorio, no psicométricamente validado.`;
+
+  quizForm.classList.add("hidden");
+  results.classList.remove("hidden");
+  results.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function validateAllAnswered() {
+  const { answered, total } = getAnsweredCount();
+  if (answered !== total) {
+    validationMsg.textContent = `Faltan ${total - answered} pregunta(s) por responder.`;
+    const missingLikert = likertQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
+    const missingForced = forcedQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
+    const missing = missingLikert || missingForced;
+    if (missing) document.querySelector(`[data-question="${missing.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  }
+  validationMsg.textContent = "";
+  return true;
+}
+
+renderLikert();
+renderForced();
+
+startBtn.addEventListener("click", () => {
+  intro.classList.add("hidden");
+  quizForm.classList.remove("hidden");
+  quizForm.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+quizForm.addEventListener("change", updateProgress);
+
+quizForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!validateAllAnswered()) return;
+  const data = calculateResults();
+  renderResults(data);
+});
+
+resetBtn.addEventListener("click", () => {
+  quizForm.reset();
+  updateProgress();
+  validationMsg.textContent = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+againBtn.addEventListener("click", () => {
+  results.classList.add("hidden");
+  intro.classList.remove("hidden");
+  quizForm.reset();
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+copyBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(lastResultText);
+    copyBtn.textContent = "Resultado copiado";
+    setTimeout(() => copyBtn.textContent = "Copiar resultado", 1800);
+  } catch (error) {
+    alert("No se pudo copiar automáticamente. Puedes seleccionar el texto del resultado o usar imprimir/guardar PDF.");
+  }
+});
+
+printBtn.addEventListener("click", () => window.print());
+
+updateProgress();
