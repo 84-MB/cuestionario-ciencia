@@ -53,7 +53,7 @@ const likertQuestions = [
   { id: "q35", axis: "UNITY", reverse: true, text: "Cada ciencia puede funcionar con sus propios criterios aunque sean incompatibles con otras ciencias." },
 
   { id: "q36", axis: "VAL", text: "La ciencia tiene valores epistémicos internos, como precisión, coherencia, simplicidad y fecundidad." },
-  { id: "q37", axis: "VAL", text: "La objetividad científica depende más de controles públicos que de la neutralidad individual perfecta." },
+  { id: "q37", axis: "VAL", text: "La objetividad científica depende más de que otras personas puedan revisar y corregir una investigación que de una neutralidad individual perfecta." },
   { id: "q38", axis: "VAL", text: "Los valores sociales pueden influir en la ciencia sin convertirla necesariamente en pseudociencia." },
   { id: "q39", axis: "VAL", text: "La mala ciencia puede usar lenguaje técnico y aun así estar guiada por intereses no epistémicos." },
   { id: "q40", axis: "VAL", reverse: true, text: "Para ser objetiva, la ciencia debería estar completamente libre de valores." }
@@ -202,9 +202,22 @@ const progressFill = document.getElementById("progressFill");
 const results = document.getElementById("results");
 const axisResults = document.getElementById("axisResults");
 const interpretation = document.getElementById("interpretation");
+const scoreNote = document.getElementById("scoreNote");
+const profileRanking = document.getElementById("profileRanking");
 const copyBtn = document.getElementById("copyBtn");
 const printBtn = document.getElementById("printBtn");
 const againBtn = document.getElementById("againBtn");
+
+const profileKeys = Object.keys(profileInfo);
+const PROFILE_AXIS_WEIGHT = 0.72;
+const PROFILE_FORCED_WEIGHT = 0.28;
+const profileMaxBonuses = Object.fromEntries(profileKeys.map((profile) => [
+  profile,
+  forcedQuestions.reduce((sum, question) => {
+    const bestBonus = Math.max(...question.options.map((option) => option.profiles[profile] || 0));
+    return sum + bestBonus;
+  }, 0)
+]));
 
 let lastResultText = "";
 
@@ -217,7 +230,7 @@ function renderLikert() {
     }).join("");
     return `
       <article class="question-card" data-question="${q.id}">
-        <div class="question-kicker">${index + 1}. ${axes[q.axis].name}${q.reverse ? " · ítem invertido" : ""}</div>
+        <div class="question-kicker">${index + 1}. ${axes[q.axis].name}</div>
         <p class="question-text">${q.text}</p>
         <div class="scale" role="radiogroup" aria-label="${q.text}">${scale}</div>
       </article>
@@ -263,6 +276,37 @@ function updateProgress() {
   progressFill.style.width = `${pct}%`;
 }
 
+function updateSelectionStates() {
+  document.querySelectorAll(".scale label, .choice label").forEach((label) => {
+    const input = label.querySelector("input");
+    label.classList.toggle("is-selected", Boolean(input?.checked));
+  });
+}
+
+function clearMissingState() {
+  document.querySelectorAll(".question-card.is-missing").forEach((card) => {
+    card.classList.remove("is-missing");
+  });
+}
+
+function roundScore(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function buildBaseProfileScores(axisScores) {
+  return {
+    bunge: axisScores.REAL * 0.18 + axisScores.DEM * 0.24 + axisScores.UNITY * 0.20 + axisScores.EXPL * 0.18 + axisScores.RAT * 0.12 + axisScores.FORM * 0.08,
+    mosterin: axisScores.RAT * 0.28 + axisScores.FORM * 0.30 + axisScores.DEM * 0.14 + axisScores.REAL * 0.10 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.08,
+    lakatos: axisScores.HIST * 0.22 + axisScores.RAT * 0.22 + axisScores.DEM * 0.18 + axisScores.EXPL * 0.16 + axisScores.VAL * 0.12 + axisScores.REAL * 0.10,
+    kuhn: axisScores.HIST * 0.42 + axisScores.VAL * 0.18 + axisScores.EXPL * 0.10 + axisScores.RAT * 0.10 + (100 - axisScores.DEM) * 0.10 + (100 - axisScores.FORM) * 0.10,
+    popper: axisScores.DEM * 0.34 + axisScores.RAT * 0.20 + axisScores.REAL * 0.12 + axisScores.FORM * 0.10 + (100 - axisScores.HIST) * 0.12 + axisScores.EXPL * 0.12,
+    structural: axisScores.REAL * 0.24 + axisScores.FORM * 0.26 + axisScores.RAT * 0.16 + axisScores.HIST * 0.14 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.10,
+    pragmatist: axisScores.EXPL * 0.18 + axisScores.VAL * 0.14 + axisScores.HIST * 0.14 + (100 - axisScores.FORM) * 0.16 + (100 - axisScores.REAL) * 0.18 + (100 - axisScores.DEM) * 0.10 + axisScores.UNITY * 0.10,
+    instrumentalist: (100 - axisScores.REAL) * 0.40 + (100 - axisScores.DEM) * 0.18 + (100 - axisScores.FORM) * 0.18 + axisScores.EXPL * 0.10 + axisScores.VAL * 0.07 + axisScores.HIST * 0.07,
+    constructivist: axisScores.HIST * 0.34 + axisScores.VAL * 0.26 + (100 - axisScores.DEM) * 0.16 + (100 - axisScores.REAL) * 0.14 + (100 - axisScores.RAT) * 0.10
+  };
+}
+
 function calculateResults() {
   const axisRaw = Object.fromEntries(Object.keys(axes).map(axis => [axis, []]));
 
@@ -275,30 +319,30 @@ function calculateResults() {
   }
 
   const axisScores = Object.fromEntries(Object.entries(axisRaw).map(([axis, values]) => [axis, normalizeMean(values)]));
-
-  const profileScores = {
-    bunge: axisScores.REAL * 0.18 + axisScores.DEM * 0.24 + axisScores.UNITY * 0.20 + axisScores.EXPL * 0.18 + axisScores.RAT * 0.12 + axisScores.FORM * 0.08,
-    mosterin: axisScores.RAT * 0.28 + axisScores.FORM * 0.30 + axisScores.DEM * 0.14 + axisScores.REAL * 0.10 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.08,
-    lakatos: axisScores.HIST * 0.22 + axisScores.RAT * 0.22 + axisScores.DEM * 0.18 + axisScores.EXPL * 0.16 + axisScores.VAL * 0.12 + axisScores.REAL * 0.10,
-    kuhn: axisScores.HIST * 0.42 + axisScores.VAL * 0.18 + axisScores.EXPL * 0.10 + axisScores.RAT * 0.10 + (100 - axisScores.DEM) * 0.10 + (100 - axisScores.FORM) * 0.10,
-    popper: axisScores.DEM * 0.34 + axisScores.RAT * 0.20 + axisScores.REAL * 0.12 + axisScores.FORM * 0.10 + (100 - axisScores.HIST) * 0.12 + axisScores.EXPL * 0.12,
-    structural: axisScores.REAL * 0.24 + axisScores.FORM * 0.26 + axisScores.RAT * 0.16 + axisScores.HIST * 0.14 + axisScores.VAL * 0.10 + axisScores.EXPL * 0.10,
-    pragmatist: axisScores.EXPL * 0.18 + axisScores.VAL * 0.14 + axisScores.HIST * 0.14 + (100 - axisScores.FORM) * 0.16 + (100 - axisScores.REAL) * 0.18 + (100 - axisScores.DEM) * 0.10 + axisScores.UNITY * 0.10,
-    instrumentalist: (100 - axisScores.REAL) * 0.40 + (100 - axisScores.DEM) * 0.18 + (100 - axisScores.FORM) * 0.18 + axisScores.EXPL * 0.10 + axisScores.VAL * 0.07 + axisScores.HIST * 0.07,
-    constructivist: axisScores.HIST * 0.34 + axisScores.VAL * 0.26 + (100 - axisScores.DEM) * 0.16 + (100 - axisScores.REAL) * 0.14 + (100 - axisScores.RAT) * 0.10
-  };
+  const baseProfileScores = buildBaseProfileScores(axisScores);
+  const forcedProfileRaw = Object.fromEntries(profileKeys.map((profile) => [profile, 0]));
 
   for (const fq of forcedQuestions) {
     const selected = quizForm.querySelector(`input[name="${fq.id}"]:checked`);
     if (!selected) throw new Error("Faltan preguntas de elección forzada.");
     const opt = fq.options[Number(selected.value)];
     for (const [profile, points] of Object.entries(opt.profiles)) {
-      profileScores[profile] += points;
+      forcedProfileRaw[profile] += points;
     }
   }
 
+  const forcedProfileScores = Object.fromEntries(profileKeys.map((profile) => [
+    profile,
+    profileMaxBonuses[profile] ? roundScore((forcedProfileRaw[profile] / profileMaxBonuses[profile]) * 100) : 0
+  ]));
+
+  const profileScores = Object.fromEntries(profileKeys.map((profile) => [
+    profile,
+    roundScore(baseProfileScores[profile] * PROFILE_AXIS_WEIGHT + forcedProfileScores[profile] * PROFILE_FORCED_WEIGHT)
+  ]));
+
   const sortedProfiles = Object.entries(profileScores).sort((a, b) => b[1] - a[1]);
-  return { axisScores, profileScores, sortedProfiles };
+  return { axisScores, baseProfileScores, forcedProfileScores, profileScores, sortedProfiles };
 }
 
 function level(score) {
@@ -312,13 +356,21 @@ function level(score) {
 
 function buildInterpretation(axisScores, sortedProfiles) {
   const [topKey, topScore] = sortedProfiles[0];
-  const secondKey = sortedProfiles[1][0];
+  const [secondKey, secondScore] = sortedProfiles[1];
   const top = profileInfo[topKey];
   const second = profileInfo[secondKey];
+  const gap = roundScore(topScore - secondScore);
+  const strongestAxis = Object.entries(axisScores).sort((a, b) => b[1] - a[1])[0];
+  const lowestAxis = Object.entries(axisScores).sort((a, b) => a[1] - b[1])[0];
 
   const cards = [];
   cards.push(`<div class="interpretation-card"><strong>Perfil principal:</strong> ${top.title}. ${top.summary}</div>`);
-  cards.push(`<div class="interpretation-card"><strong>Perfil secundario:</strong> ${second.title}. Esto sugiere una afinidad complementaria con ${second.authors.toLowerCase()}.</div>`);
+  if (gap <= 6) {
+    cards.push(`<div class="interpretation-card"><strong>Perfil mixto:</strong> tu resultado quedó muy cerca entre ${top.title.toLowerCase()} y ${second.title.toLowerCase()}. Conviene leer ambos perfiles como una combinación, más que como una etiqueta rígida.</div>`);
+  } else {
+    cards.push(`<div class="interpretation-card"><strong>Perfil secundario:</strong> ${second.title}. Esto sugiere una afinidad complementaria con ${second.authors.toLowerCase()}.</div>`);
+  }
+  cards.push(`<div class="interpretation-card"><strong>Lectura rápida:</strong> tu eje más alto es ${axes[strongestAxis[0]].name.toLowerCase()} (${strongestAxis[1]}/100) y el más bajo es ${axes[lowestAxis[0]].name.toLowerCase()} (${lowestAxis[1]}/100).</div>`);
 
   if (axisScores.DEM >= 75 && axisScores.HIST >= 70) {
     cards.push(`<div class="interpretation-card"><strong>Matiz relevante:</strong> combinas demarcación fuerte con sensibilidad histórica. Esto suele acercarse más a Lakatos o a un Kuhn moderado que a un falsacionismo simple.</div>`);
@@ -339,11 +391,22 @@ function renderResults(data) {
   const { axisScores, sortedProfiles } = data;
   const [topKey, topScore] = sortedProfiles[0];
   const top = profileInfo[topKey];
-  const roundedMain = Math.round(Math.min(100, topScore));
+  const roundedMain = Math.round(topScore);
+  const scoreGap = roundScore(topScore - sortedProfiles[1][1]);
 
   document.getElementById("profileTitle").textContent = `${top.title}`;
   document.getElementById("mainScore").textContent = roundedMain;
   document.getElementById("profileSummary").textContent = `${top.authors}. ${top.summary}`;
+  scoreNote.textContent = scoreGap <= 6
+    ? "Afinidad estimada en un perfil mixto o muy cercano a un segundo perfil"
+    : "Afinidad estimada con el perfil principal";
+
+  profileRanking.innerHTML = sortedProfiles.slice(0, 3).map(([key, score], index) => `
+    <div class="profile-pill">
+      <strong>${index + 1}. ${profileInfo[key].title}</strong>
+      <span>${Math.round(score)}/100 de afinidad estimada</span>
+    </div>
+  `).join("");
 
   axisResults.innerHTML = Object.entries(axes).map(([axis, info]) => {
     const score = axisScores[axis];
@@ -359,8 +422,8 @@ function renderResults(data) {
   interpretation.innerHTML = buildInterpretation(axisScores, sortedProfiles);
 
   const axisText = Object.entries(axes).map(([axis, info]) => `- ${info.name}: ${axisScores[axis]}/100 (${level(axisScores[axis])})`).join("\n");
-  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], i) => `${i + 1}. ${profileInfo[key].title}: ${Math.round(Math.min(100, score))}/100`).join("\n");
-  lastResultText = `Resultado del cuestionario sobre concepciones filosóficas de la ciencia\n\nPerfil principal: ${top.title}\n${top.authors}\n${top.summary}\n\nPuntajes por eje:\n${axisText}\n\nPerfiles más cercanos:\n${profilesText}\n\nNota: resultado exploratorio, no psicométricamente validado.`;
+  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], i) => `${i + 1}. ${profileInfo[key].title}: ${Math.round(score)}/100`).join("\n");
+  lastResultText = `Resultado del cuestionario sobre concepciones filosóficas de la ciencia\n\nPerfil principal: ${top.title}\n${top.authors}\n${top.summary}\nAfinidad estimada: ${roundedMain}/100\n\nPuntajes por eje:\n${axisText}\n\nPerfiles más cercanos:\n${profilesText}\n\nNota: resultado exploratorio, no psicométricamente validado.`;
 
   quizForm.classList.add("hidden");
   results.classList.remove("hidden");
@@ -368,13 +431,19 @@ function renderResults(data) {
 }
 
 function validateAllAnswered() {
+  clearMissingState();
   const { answered, total } = getAnsweredCount();
   if (answered !== total) {
-    validationMsg.textContent = `Faltan ${total - answered} pregunta(s) por responder.`;
+    const missingCount = total - answered;
+    validationMsg.textContent = missingCount === 1
+      ? "Falta 1 respuesta por completar."
+      : `Faltan ${missingCount} respuestas por completar.`;
     const missingLikert = likertQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
     const missingForced = forcedQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
     const missing = missingLikert || missingForced;
-    if (missing) document.querySelector(`[data-question="${missing.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const missingCard = missing ? document.querySelector(`[data-question="${missing.id}"]`) : null;
+    missingCard?.classList.add("is-missing");
+    missingCard?.scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
   }
   validationMsg.textContent = "";
@@ -383,6 +452,7 @@ function validateAllAnswered() {
 
 renderLikert();
 renderForced();
+updateSelectionStates();
 
 startBtn.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -390,7 +460,11 @@ startBtn.addEventListener("click", () => {
   quizForm.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-quizForm.addEventListener("change", updateProgress);
+quizForm.addEventListener("change", () => {
+  clearMissingState();
+  updateSelectionStates();
+  updateProgress();
+});
 
 quizForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -401,6 +475,8 @@ quizForm.addEventListener("submit", (event) => {
 
 resetBtn.addEventListener("click", () => {
   quizForm.reset();
+  clearMissingState();
+  updateSelectionStates();
   updateProgress();
   validationMsg.textContent = "";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -410,6 +486,8 @@ againBtn.addEventListener("click", () => {
   results.classList.add("hidden");
   intro.classList.remove("hidden");
   quizForm.reset();
+  clearMissingState();
+  updateSelectionStates();
   updateProgress();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -420,7 +498,7 @@ copyBtn.addEventListener("click", async () => {
     copyBtn.textContent = "Resultado copiado";
     setTimeout(() => copyBtn.textContent = "Copiar resultado", 1800);
   } catch (error) {
-    alert("No se pudo copiar automáticamente. Puedes seleccionar el texto del resultado o usar imprimir/guardar PDF.");
+    alert("No se pudo copiar automáticamente. Puedes seleccionar el texto del resultado o usar el botón para imprimir o guardar en PDF.");
   }
 });
 
