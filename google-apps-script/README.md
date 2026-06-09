@@ -24,13 +24,14 @@ Este directorio deja preparado un flujo simple para guardar respuestas anónimas
 2. Copia el ID de la hoja desde la URL.
 3. Abre `Extensiones > Apps Script`.
 4. Reemplaza el contenido de `Code.gs` por el archivo de este directorio.
-5. Sustituye `SPREADSHEET_ID` por el ID real de tu hoja.
-6. Guarda el proyecto.
-7. Ve a `Implementar > Nueva implementación > Aplicación web`.
-8. Usa `Ejecutar como: tú`.
-9. Usa `Quién tiene acceso: Cualquiera`.
-10. Copia la URL de la aplicación web.
-11. En [collector-config.js](/C:/Users/HP/Desktop/repos-github-84-MB/cuestionario-ciencia/collector-config.js), cambia:
+5. Si quieres, añade también [appsscript.json](/C:/Users/HP/Desktop/repos-github-84-MB/cuestionario-ciencia/google-apps-script/appsscript.json) como manifiesto para dejar `V8` y la zona horaria definidas.
+6. Sustituye `SPREADSHEET_ID` por el ID real de tu hoja.
+7. Guarda el proyecto.
+8. Ve a `Implementar > Nueva implementación > Aplicación web`.
+9. Usa `Ejecutar como: tú`.
+10. Usa `Quién tiene acceso: Cualquiera`.
+11. Copia la URL de la aplicación web.
+12. En [collector-config.js](/C:/Users/HP/Desktop/repos-github-84-MB/cuestionario-ciencia/collector-config.js), cambia:
 
 ```js
 window.QUIZ_COLLECTOR_CONFIG = {

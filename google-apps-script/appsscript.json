@@ -1,0 +1,5 @@
+{
+  "timeZone": "America/La_Paz",
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8"
+}
