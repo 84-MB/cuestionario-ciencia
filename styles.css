@@ -178,6 +178,10 @@ h3 {
   color: var(--muted);
 }
 
+.collector-disclosure {
+  margin: 16px 0 20px;
+}
+
 button {
   border: 0;
   border-radius: 999px;
@@ -363,6 +367,21 @@ input:focus-visible {
   min-height: 1.4em;
   color: var(--danger);
   font-weight: 700;
+}
+
+.save-status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.save-status.is-success {
+  color: var(--accent-deep);
+}
+
+.save-status.is-error {
+  color: var(--danger);
 }
 
 .results-header {

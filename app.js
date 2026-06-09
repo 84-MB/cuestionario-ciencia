@@ -204,6 +204,10 @@ const axisResults = document.getElementById("axisResults");
 const interpretation = document.getElementById("interpretation");
 const scoreNote = document.getElementById("scoreNote");
 const profileRanking = document.getElementById("profileRanking");
+const saveStatus = document.getElementById("saveStatus");
+const privacyText = document.getElementById("privacyText");
+const privacyFooter = document.getElementById("privacyFooter");
+const collectorDisclosure = document.getElementById("collectorDisclosure");
 const copyBtn = document.getElementById("copyBtn");
 const printBtn = document.getElementById("printBtn");
 const againBtn = document.getElementById("againBtn");
@@ -219,38 +223,52 @@ const profileMaxBonuses = Object.fromEntries(profileKeys.map((profile) => [
   }, 0)
 ]));
 
+const collectorConfig = normalizeCollectorConfig(window.QUIZ_COLLECTOR_CONFIG);
 let lastResultText = "";
 
+function normalizeCollectorConfig(config) {
+  const endpoint = typeof config?.endpoint === "string" ? config.endpoint.trim() : "";
+  const enabled = Boolean(config?.enabled && endpoint);
+  return {
+    enabled,
+    endpoint,
+    quizVersion: typeof config?.quizVersion === "string" && config.quizVersion.trim() ? config.quizVersion.trim() : "2026-06-09",
+    mode: enabled ? "google-sheets" : "local"
+  };
+}
+
 function renderLikert() {
-  likertContainer.innerHTML = likertQuestions.map((q, index) => {
-    const scale = Array.from({ length: 7 }, (_, i) => {
-      const value = i + 1;
+  likertContainer.innerHTML = likertQuestions.map((question, index) => {
+    const scale = Array.from({ length: 7 }, (_, valueIndex) => {
+      const value = valueIndex + 1;
       const label = value === 1 ? "Desac." : value === 4 ? "Medio" : value === 7 ? "Acuerdo" : "";
-      return `<label><input type="radio" name="${q.id}" value="${value}" required><strong>${value}</strong><small>${label}</small></label>`;
+      return `<label><input type="radio" name="${question.id}" value="${value}" required><strong>${value}</strong><small>${label}</small></label>`;
     }).join("");
+
     return `
-      <article class="question-card" data-question="${q.id}">
-        <div class="question-kicker">${index + 1}. ${axes[q.axis].name}</div>
-        <p class="question-text">${q.text}</p>
-        <div class="scale" role="radiogroup" aria-label="${q.text}">${scale}</div>
+      <article class="question-card" data-question="${question.id}">
+        <div class="question-kicker">${index + 1}. ${axes[question.axis].name}</div>
+        <p class="question-text">${question.text}</p>
+        <div class="scale" role="radiogroup" aria-label="${question.text}">${scale}</div>
       </article>
     `;
   }).join("");
 }
 
 function renderForced() {
-  forcedContainer.innerHTML = forcedQuestions.map((q, index) => {
-    const options = q.options.map((opt, optIndex) => `
+  forcedContainer.innerHTML = forcedQuestions.map((question, index) => {
+    const options = question.options.map((option, optionIndex) => `
       <label>
-        <input type="radio" name="${q.id}" value="${optIndex}" required>
-        <span>${opt.label}</span>
+        <input type="radio" name="${question.id}" value="${optionIndex}" required>
+        <span>${option.label}</span>
       </label>
     `).join("");
+
     return `
-      <article class="question-card" data-question="${q.id}">
+      <article class="question-card" data-question="${question.id}">
         <div class="question-kicker">Elección ${index + 1}</div>
-        <p class="question-text">${q.text}</p>
-        <div class="choice" role="radiogroup" aria-label="${q.text}">${options}</div>
+        <p class="question-text">${question.text}</p>
+        <div class="choice" role="radiogroup" aria-label="${question.text}">${options}</div>
       </article>
     `;
   }).join("");
@@ -258,22 +276,22 @@ function renderForced() {
 
 function normalizeMean(values) {
   if (!values.length) return 0;
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   return Math.round(((mean - 1) / 6) * 100);
 }
 
 function getAnsweredCount() {
   const total = likertQuestions.length + forcedQuestions.length;
-  const answeredLikert = likertQuestions.filter(q => quizForm.querySelector(`input[name="${q.id}"]:checked`)).length;
-  const answeredForced = forcedQuestions.filter(q => quizForm.querySelector(`input[name="${q.id}"]:checked`)).length;
+  const answeredLikert = likertQuestions.filter((question) => quizForm.querySelector(`input[name="${question.id}"]:checked`)).length;
+  const answeredForced = forcedQuestions.filter((question) => quizForm.querySelector(`input[name="${question.id}"]:checked`)).length;
   return { answered: answeredLikert + answeredForced, total };
 }
 
 function updateProgress() {
   const { answered, total } = getAnsweredCount();
-  const pct = Math.round((answered / total) * 100);
-  progressText.textContent = `${pct}% completado (${answered}/${total})`;
-  progressFill.style.width = `${pct}%`;
+  const percentage = Math.round((answered / total) * 100);
+  progressText.textContent = `${percentage}% completado (${answered}/${total})`;
+  progressFill.style.width = `${percentage}%`;
 }
 
 function updateSelectionStates() {
@@ -308,25 +326,27 @@ function buildBaseProfileScores(axisScores) {
 }
 
 function calculateResults() {
-  const axisRaw = Object.fromEntries(Object.keys(axes).map(axis => [axis, []]));
+  const axisRaw = Object.fromEntries(Object.keys(axes).map((axis) => [axis, []]));
 
-  for (const q of likertQuestions) {
-    const selected = quizForm.querySelector(`input[name="${q.id}"]:checked`);
+  for (const question of likertQuestions) {
+    const selected = quizForm.querySelector(`input[name="${question.id}"]:checked`);
     if (!selected) throw new Error("Faltan preguntas Likert.");
+
     let value = Number(selected.value);
-    if (q.reverse) value = 8 - value;
-    axisRaw[q.axis].push(value);
+    if (question.reverse) value = 8 - value;
+    axisRaw[question.axis].push(value);
   }
 
   const axisScores = Object.fromEntries(Object.entries(axisRaw).map(([axis, values]) => [axis, normalizeMean(values)]));
   const baseProfileScores = buildBaseProfileScores(axisScores);
   const forcedProfileRaw = Object.fromEntries(profileKeys.map((profile) => [profile, 0]));
 
-  for (const fq of forcedQuestions) {
-    const selected = quizForm.querySelector(`input[name="${fq.id}"]:checked`);
+  for (const question of forcedQuestions) {
+    const selected = quizForm.querySelector(`input[name="${question.id}"]:checked`);
     if (!selected) throw new Error("Faltan preguntas de elección forzada.");
-    const opt = fq.options[Number(selected.value)];
-    for (const [profile, points] of Object.entries(opt.profiles)) {
+
+    const selectedOption = question.options[Number(selected.value)];
+    for (const [profile, points] of Object.entries(selectedOption.profiles)) {
       forcedProfileRaw[profile] += points;
     }
   }
@@ -346,15 +366,15 @@ function calculateResults() {
 }
 
 function level(score) {
-  if (score >= 85) return "muy alto";
-  if (score >= 70) return "alto";
-  if (score >= 55) return "medio-alto";
-  if (score >= 40) return "medio";
-  if (score >= 25) return "bajo";
-  return "muy bajo";
+  if (score >= 85) return "muy marcada";
+  if (score >= 70) return "marcada";
+  if (score >= 55) return "bastante presente";
+  if (score >= 40) return "intermedia";
+  if (score >= 25) return "poco marcada";
+  return "muy poco marcada";
 }
 
-function buildInterpretation(axisScores, sortedProfiles) {
+function buildInterpretationLegacy(axisScores, sortedProfiles) {
   const [topKey, topScore] = sortedProfiles[0];
   const [secondKey, secondScore] = sortedProfiles[1];
   const top = profileInfo[topKey];
@@ -365,11 +385,13 @@ function buildInterpretation(axisScores, sortedProfiles) {
 
   const cards = [];
   cards.push(`<div class="interpretation-card"><strong>Perfil principal:</strong> ${top.title}. ${top.summary}</div>`);
+
   if (gap <= 6) {
     cards.push(`<div class="interpretation-card"><strong>Perfil mixto:</strong> tu resultado quedó muy cerca entre ${top.title.toLowerCase()} y ${second.title.toLowerCase()}. Conviene leer ambos perfiles como una combinación, más que como una etiqueta rígida.</div>`);
   } else {
     cards.push(`<div class="interpretation-card"><strong>Perfil secundario:</strong> ${second.title}. Esto sugiere una afinidad complementaria con ${second.authors.toLowerCase()}.</div>`);
   }
+
   cards.push(`<div class="interpretation-card"><strong>Lectura rápida:</strong> tu eje más alto es ${axes[strongestAxis[0]].name.toLowerCase()} (${strongestAxis[1]}/100) y el más bajo es ${axes[lowestAxis[0]].name.toLowerCase()} (${lowestAxis[1]}/100).</div>`);
 
   if (axisScores.DEM >= 75 && axisScores.HIST >= 70) {
@@ -384,17 +406,18 @@ function buildInterpretation(axisScores, sortedProfiles) {
   if (axisScores.VAL >= 70) {
     cards.push(`<div class="interpretation-card"><strong>Objetividad:</strong> pareces entender la objetividad como resultado de controles públicos, valores epistémicos y corrección de errores, no como neutralidad psicológica perfecta.</div>`);
   }
+
   return cards.join("");
 }
 
-function renderResults(data) {
+function renderResultsLegacy(data) {
   const { axisScores, sortedProfiles } = data;
   const [topKey, topScore] = sortedProfiles[0];
   const top = profileInfo[topKey];
   const roundedMain = Math.round(topScore);
   const scoreGap = roundScore(topScore - sortedProfiles[1][1]);
 
-  document.getElementById("profileTitle").textContent = `${top.title}`;
+  document.getElementById("profileTitle").textContent = top.title;
   document.getElementById("mainScore").textContent = roundedMain;
   document.getElementById("profileSummary").textContent = `${top.authors}. ${top.summary}`;
   scoreNote.textContent = scoreGap <= 6
@@ -422,7 +445,8 @@ function renderResults(data) {
   interpretation.innerHTML = buildInterpretation(axisScores, sortedProfiles);
 
   const axisText = Object.entries(axes).map(([axis, info]) => `- ${info.name}: ${axisScores[axis]}/100 (${level(axisScores[axis])})`).join("\n");
-  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], i) => `${i + 1}. ${profileInfo[key].title}: ${Math.round(score)}/100`).join("\n");
+  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], index) => `${index + 1}. ${profileInfo[key].title}: ${Math.round(score)}/100`).join("\n");
+
   lastResultText = `Resultado del cuestionario sobre concepciones filosóficas de la ciencia\n\nPerfil principal: ${top.title}\n${top.authors}\n${top.summary}\nAfinidad estimada: ${roundedMain}/100\n\nPuntajes por eje:\n${axisText}\n\nPerfiles más cercanos:\n${profilesText}\n\nNota: resultado exploratorio, no psicométricamente validado.`;
 
   quizForm.classList.add("hidden");
@@ -433,26 +457,227 @@ function renderResults(data) {
 function validateAllAnswered() {
   clearMissingState();
   const { answered, total } = getAnsweredCount();
+
   if (answered !== total) {
     const missingCount = total - answered;
     validationMsg.textContent = missingCount === 1
       ? "Falta 1 respuesta por completar."
       : `Faltan ${missingCount} respuestas por completar.`;
-    const missingLikert = likertQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
-    const missingForced = forcedQuestions.find(q => !quizForm.querySelector(`input[name="${q.id}"]:checked`));
-    const missing = missingLikert || missingForced;
-    const missingCard = missing ? document.querySelector(`[data-question="${missing.id}"]`) : null;
+
+    const missingLikert = likertQuestions.find((question) => !quizForm.querySelector(`input[name="${question.id}"]:checked`));
+    const missingForced = forcedQuestions.find((question) => !quizForm.querySelector(`input[name="${question.id}"]:checked`));
+    const missingQuestion = missingLikert || missingForced;
+    const missingCard = missingQuestion ? document.querySelector(`[data-question="${missingQuestion.id}"]`) : null;
     missingCard?.classList.add("is-missing");
     missingCard?.scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
   }
+
   validationMsg.textContent = "";
   return true;
+}
+
+function getSelectedAnswers(questions) {
+  return Object.fromEntries(questions.map((question) => {
+    const selected = quizForm.querySelector(`input[name="${question.id}"]:checked`);
+    return [question.id, selected ? Number(selected.value) : null];
+  }));
+}
+
+function createSubmissionId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `submission-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function buildSubmissionPayload(data) {
+  const likertAnswers = getSelectedAnswers(likertQuestions);
+  const forcedAnswers = getSelectedAnswers(forcedQuestions);
+  const [topKey, topScore] = data.sortedProfiles[0];
+  const [secondKey, secondScore] = data.sortedProfiles[1];
+
+  return {
+    submittedAt: new Date().toISOString(),
+    submissionId: createSubmissionId(),
+    quizVersion: collectorConfig.quizVersion,
+    collectorMode: collectorConfig.mode,
+    topProfile: topKey,
+    topScore: Math.round(topScore),
+    secondProfile: secondKey,
+    secondScore: Math.round(secondScore),
+    axisScores: data.axisScores,
+    profileScores: data.profileScores,
+    likertAnswers,
+    forcedAnswers
+  };
+}
+
+function setSaveStatus(message, state = "") {
+  saveStatus.textContent = message;
+  saveStatus.classList.remove("is-success", "is-error");
+  if (state === "success") saveStatus.classList.add("is-success");
+  if (state === "error") saveStatus.classList.add("is-error");
+}
+
+async function persistSubmissionLegacy(data) {
+  if (!collectorConfig.enabled) {
+    setSaveStatus("");
+    return;
+  }
+
+  const payload = buildSubmissionPayload(data);
+  setSaveStatus("Enviando respuestas anónimas a la hoja de cálculo...");
+
+  try {
+    await fetch(collectorConfig.endpoint, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+    setSaveStatus("Las respuestas anónimas se enviaron para su registro.", "success");
+  } catch (error) {
+    console.error("No se pudo enviar la respuesta anónima:", error);
+    setSaveStatus("No se pudieron registrar las respuestas en la hoja, pero tu resultado local sigue disponible.", "error");
+  }
+}
+
+function updatePrivacyCopyLegacy() {
+  if (collectorConfig.enabled) {
+    privacyText.textContent = "Las respuestas se calculan en tu navegador y luego se envían de forma anónima a una hoja de Google Sheets. Este sitio no pide nombre ni correo.";
+    collectorDisclosure.textContent = "Este sitio está configurado para registrar respuestas anónimas en Google Sheets. No solicita nombre, correo ni otros identificadores directos.";
+    privacyFooter.textContent = "Cuestionario divulgativo. Respuestas anónimas con almacenamiento en Google Sheets, sin datos personales directos.";
+    return;
+  }
+
+  privacyText.textContent = "Las respuestas se calculan en tu navegador. Este sitio no pide correo, no tiene base de datos y no guarda tus respuestas.";
+  collectorDisclosure.textContent = "Actualmente este sitio funciona solo en modo local: muestra el resultado, pero no envía respuestas a ningún servidor.";
+  privacyFooter.textContent = "Cuestionario divulgativo. Procesamiento local, sin almacenamiento de datos personales.";
+}
+
+function buildInterpretation(axisScores, sortedProfiles) {
+  const [topKey, topScore] = sortedProfiles[0];
+  const [secondKey, secondScore] = sortedProfiles[1];
+  const top = profileInfo[topKey];
+  const second = profileInfo[secondKey];
+  const gap = roundScore(topScore - secondScore);
+  const strongestAxis = Object.entries(axisScores).sort((a, b) => b[1] - a[1])[0];
+  const lowestAxis = Object.entries(axisScores).sort((a, b) => a[1] - b[1])[0];
+
+  const cards = [];
+  cards.push(`<div class="interpretation-card"><strong>Perfil principal estimado:</strong> ${top.title}. ${top.summary}</div>`);
+
+  if (gap <= 6) {
+    cards.push(`<div class="interpretation-card"><strong>Perfil mixto:</strong> tu resultado quedó muy cerca entre ${top.title.toLowerCase()} y ${second.title.toLowerCase()}. Conviene leer ambos perfiles como una combinación, más que como una etiqueta rígida.</div>`);
+  } else {
+    cards.push(`<div class="interpretation-card"><strong>Perfil secundario cercano:</strong> ${second.title}. Esto sugiere una afinidad complementaria con ${second.authors.toLowerCase()}.</div>`);
+  }
+
+  cards.push(`<div class="interpretation-card"><strong>Lectura rápida:</strong> el eje más presente en tu resultado es ${axes[strongestAxis[0]].name.toLowerCase()} (${strongestAxis[1]}% de afinidad) y el menos marcado es ${axes[lowestAxis[0]].name.toLowerCase()} (${lowestAxis[1]}%).</div>`);
+
+  if (axisScores.DEM >= 75 && axisScores.HIST >= 70) {
+    cards.push(`<div class="interpretation-card"><strong>Matiz relevante:</strong> combinas una demarcación marcada con sensibilidad histórica. Esto suele acercarse más a Lakatos o a un Kuhn moderado que a un falsacionismo simple.</div>`);
+  }
+  if (axisScores.REAL >= 75 && axisScores.FORM >= 75) {
+    cards.push(`<div class="interpretation-card"><strong>Rasgo filosófico:</strong> tu realismo no aparece como intuición vaga, sino ligado a precisión conceptual, estructura teórica y medición.</div>`);
+  }
+  if (axisScores.UNITY >= 75 && axisScores.EXPL >= 75) {
+    cards.push(`<div class="interpretation-card"><strong>Explicación:</strong> valoras explicaciones integradas entre ciencias, sin reducir necesariamente toda explicación a una sola disciplina.</div>`);
+  }
+  if (axisScores.VAL >= 70) {
+    cards.push(`<div class="interpretation-card"><strong>Objetividad:</strong> pareces entender la objetividad como resultado de controles públicos, valores epistémicos y corrección de errores, no como neutralidad psicológica perfecta.</div>`);
+  }
+
+  return cards.join("");
+}
+
+function renderResults(data) {
+  const { axisScores, sortedProfiles } = data;
+  const [topKey, topScore] = sortedProfiles[0];
+  const top = profileInfo[topKey];
+  const roundedMain = Math.round(topScore);
+  const scoreGap = roundScore(topScore - sortedProfiles[1][1]);
+
+  document.getElementById("profileTitle").textContent = top.title;
+  document.getElementById("mainScore").textContent = roundedMain;
+  document.getElementById("profileSummary").textContent = `${top.authors}. ${top.summary}`;
+  scoreNote.textContent = scoreGap <= 6
+    ? "Estimación descriptiva: perfil mixto o muy cercano a una segunda afinidad"
+    : "Estimación descriptiva de afinidad con el perfil principal";
+
+  profileRanking.innerHTML = sortedProfiles.slice(0, 3).map(([key, score], index) => `
+    <div class="profile-pill">
+      <strong>${index + 1}. ${profileInfo[key].title}</strong>
+      <span>${Math.round(score)}% de afinidad estimada</span>
+    </div>
+  `).join("");
+
+  axisResults.innerHTML = Object.entries(axes).map(([axis, info]) => {
+    const score = axisScores[axis];
+    return `
+      <div class="axis-row">
+        <div class="axis-name">${info.name}<br><small class="muted">${level(score)}</small></div>
+        <div class="axis-track" aria-hidden="true"><div class="axis-fill" style="width:${score}%"></div></div>
+        <div class="axis-score">${score}%</div>
+      </div>
+    `;
+  }).join("");
+
+  interpretation.innerHTML = buildInterpretation(axisScores, sortedProfiles);
+
+  const axisText = Object.entries(axes).map(([axis, info]) => `- ${info.name}: ${axisScores[axis]}% (${level(axisScores[axis])})`).join("\n");
+  const profilesText = sortedProfiles.slice(0, 4).map(([key, score], index) => `${index + 1}. ${profileInfo[key].title}: ${Math.round(score)}% de afinidad estimada`).join("\n");
+
+  lastResultText = `Resultado del cuestionario sobre concepciones filosóficas de la ciencia\n\nPerfil principal estimado: ${top.title}\n${top.authors}\n${top.summary}\nAfinidad estimada: ${roundedMain}%\n\nAfinidad por eje:\n${axisText}\n\nPerfiles más cercanos:\n${profilesText}\n\nNota: resultado exploratorio, no psicométricamente validado.`;
+
+  quizForm.classList.add("hidden");
+  results.classList.remove("hidden");
+  results.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function persistSubmission(data) {
+  if (!collectorConfig.enabled) {
+    setSaveStatus("");
+    return;
+  }
+
+  const payload = buildSubmissionPayload(data);
+  setSaveStatus("Enviando respuestas anónimas a la hoja de cálculo...");
+
+  try {
+    await fetch(collectorConfig.endpoint, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+    setSaveStatus("Las respuestas anónimas se enviaron para su registro.", "success");
+  } catch (error) {
+    console.error("No se pudo enviar la respuesta anónima:", error);
+    setSaveStatus("No se pudieron registrar las respuestas en la hoja, pero tu resultado local sigue disponible.", "error");
+  }
+}
+
+function updatePrivacyCopy() {
+  if (collectorConfig.enabled) {
+    privacyText.textContent = "Las respuestas se calculan en tu navegador y luego se envían de forma anónima a una hoja de Google Sheets. Este sitio no pide nombre ni correo.";
+    collectorDisclosure.textContent = "Este sitio está configurado para registrar respuestas anónimas en Google Sheets. No solicita nombre, correo ni otros identificadores directos.";
+    privacyFooter.textContent = "Cuestionario divulgativo. Respuestas anónimas con almacenamiento en Google Sheets, sin datos personales directos.";
+    return;
+  }
+
+  privacyText.textContent = "Las respuestas se calculan en tu navegador. Este sitio no pide correo, no tiene base de datos y no guarda tus respuestas.";
+  collectorDisclosure.textContent = "Actualmente este sitio funciona solo en modo local: muestra el resultado, pero no envía respuestas a ningún servidor.";
+  privacyFooter.textContent = "Cuestionario divulgativo. Procesamiento local, sin almacenamiento de datos personales.";
 }
 
 renderLikert();
 renderForced();
 updateSelectionStates();
+updatePrivacyCopy();
 
 startBtn.addEventListener("click", () => {
   intro.classList.add("hidden");
@@ -469,8 +694,10 @@ quizForm.addEventListener("change", () => {
 quizForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!validateAllAnswered()) return;
+
   const data = calculateResults();
   renderResults(data);
+  void persistSubmission(data);
 });
 
 resetBtn.addEventListener("click", () => {
@@ -489,6 +716,7 @@ againBtn.addEventListener("click", () => {
   clearMissingState();
   updateSelectionStates();
   updateProgress();
+  setSaveStatus("");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
@@ -496,7 +724,9 @@ copyBtn.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(lastResultText);
     copyBtn.textContent = "Resultado copiado";
-    setTimeout(() => copyBtn.textContent = "Copiar resultado", 1800);
+    setTimeout(() => {
+      copyBtn.textContent = "Copiar resultado";
+    }, 1800);
   } catch (error) {
     alert("No se pudo copiar automáticamente. Puedes seleccionar el texto del resultado o usar el botón para imprimir o guardar en PDF.");
   }

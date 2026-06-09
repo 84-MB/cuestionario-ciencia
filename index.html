@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cuestionario sobre concepciones filos&oacute;ficas de la ciencia</title>
+  <title>Cuestionario sobre concepciones filosóficas de la ciencia</title>
   <meta
     name="description"
-    content="Cuestionario exploratorio y an&oacute;nimo sobre concepciones filos&oacute;ficas de la ciencia. Calcula resultados localmente en el navegador."
+    content="Cuestionario exploratorio y anónimo sobre concepciones filosóficas de la ciencia. Calcula resultados localmente en el navegador."
   />
   <meta name="theme-color" content="#8ed4f4" />
   <link rel="stylesheet" href="styles.css" />
@@ -16,16 +16,16 @@
     <div class="container header-grid">
       <div>
         <p class="eyebrow">Cuestionario exploratorio</p>
-        <h1>Concepciones filos&oacute;ficas de la ciencia</h1>
+        <h1>Concepciones filosóficas de la ciencia</h1>
         <p class="lead">
-          Un test an&oacute;nimo para explorar afinidades con realismo cient&iacute;fico,
-          demarcaci&oacute;n, historicismo, formalizaci&oacute;n, explicaci&oacute;n, unidad de la
-          ciencia y valores epist&eacute;micos.
+          Un test anónimo para explorar afinidades con realismo científico,
+          demarcación, historicismo, formalización, explicación, unidad de la
+          ciencia y valores epistémicos.
         </p>
       </div>
       <div class="privacy-card">
         <strong>Privacidad</strong>
-        <p>Las respuestas se calculan en tu navegador. Este sitio no pide correo, no tiene base de datos y no guarda tus respuestas.</p>
+        <p id="privacyText">Las respuestas se calculan en tu navegador. Este sitio no pide correo, no tiene base de datos y no guarda tus respuestas.</p>
       </div>
     </div>
   </header>
@@ -34,14 +34,15 @@
     <section class="panel intro" id="intro">
       <h2>Antes de empezar</h2>
       <p>
-        Este cuestionario no mide inteligencia, conocimiento cient&iacute;fico ni "superioridad"
-        filos&oacute;fica. Solo ofrece una orientaci&oacute;n sobre tu manera de entender la ciencia.
+        Este cuestionario no mide inteligencia, conocimiento científico ni "superioridad"
+        filosófica. Solo ofrece una orientación sobre tu manera de entender la ciencia.
       </p>
       <ul>
-        <li><strong>Escala Likert:</strong> responde del 1 al 7 seg&uacute;n tu grado de acuerdo.</li>
-        <li><strong>Elecci&oacute;n forzada:</strong> elige la opci&oacute;n m&aacute;s cercana a tu posici&oacute;n, aunque ninguna sea perfecta.</li>
-        <li><strong>Resultado:</strong> ver&aacute;s puntajes por eje y una interpretaci&oacute;n aproximada.</li>
+        <li><strong>Escala Likert:</strong> responde del 1 al 7 según tu grado de acuerdo.</li>
+        <li><strong>Elección forzada:</strong> elige la opción más cercana a tu posición, aunque ninguna sea perfecta.</li>
+        <li><strong>Resultado:</strong> verás puntajes por eje y una interpretación aproximada.</li>
       </ul>
+      <p id="collectorDisclosure" class="muted collector-disclosure">Actualmente este sitio funciona solo en modo local: muestra el resultado, pero no envía respuestas a ningún servidor.</p>
       <button class="primary" id="startBtn">Empezar cuestionario</button>
     </section>
 
@@ -56,13 +57,13 @@
 
       <section class="panel">
         <h2>Parte I: afirmaciones</h2>
-        <p class="muted">1 = totalmente en desacuerdo &middot; 4 = punto medio &middot; 7 = totalmente de acuerdo</p>
+        <p class="muted">1 = totalmente en desacuerdo · 4 = punto medio · 7 = totalmente de acuerdo</p>
         <div id="likertQuestions"></div>
       </section>
 
       <section class="panel">
-        <h2>Parte II: elecci&oacute;n forzada</h2>
-        <p class="muted">Elige la afirmaci&oacute;n m&aacute;s cercana a tu postura. Estas preguntas ayudan a distinguir posiciones cercanas.</p>
+        <h2>Parte II: elección forzada</h2>
+        <p class="muted">Elige la afirmación más cercana a tu postura. Estas preguntas ayudan a distinguir posiciones cercanas.</p>
         <div id="forcedQuestions"></div>
       </section>
 
@@ -79,8 +80,8 @@
           <h2 id="profileTitle">Perfil</h2>
         </div>
         <div class="score-box">
-          <div class="score-badge"><span id="mainScore">0</span><small>/100</small></div>
-          <p id="scoreNote" class="score-note">Afinidad estimada con el perfil principal</p>
+          <div class="score-badge"><span id="mainScore">0</span><small>% afinidad</small></div>
+          <p id="scoreNote" class="score-note">Estimación de cercanía descriptiva, no una calificación</p>
         </div>
       </div>
       <p id="profileSummary" class="profile-summary"></p>
@@ -91,17 +92,18 @@
         <button class="secondary" id="printBtn" type="button">Imprimir / guardar PDF</button>
         <button class="ghost" id="againBtn" type="button">Responder otra vez</button>
       </div>
+      <p id="saveStatus" class="save-status" aria-live="polite"></p>
 
-      <h3>Puntajes por eje</h3>
+      <h3>Afinidad por eje</h3>
       <div id="axisResults" class="axis-results"></div>
 
-      <h3>Lectura filos&oacute;fica</h3>
+      <h3>Lectura filosófica</h3>
       <div id="interpretation" class="interpretation"></div>
 
       <details class="method-box">
-        <summary>C&oacute;mo se calcula</summary>
+        <summary>Cómo se calcula</summary>
         <p>
-          Los puntajes por eje se normalizan de 0 a 100. Algunos &iacute;tems se punt&uacute;an de forma invertida para evitar respuestas autom&aacute;ticas. El perfil final combina tus ejes con las preguntas de elecci&oacute;n forzada, pero sin tratarlas como un bono bruto que distorsione el resultado. No es una escala validada psicom&eacute;tricamente.
+          Los puntajes por eje se normalizan de 0 a 100. Algunos ítems se puntúan de forma invertida para evitar respuestas automáticas. El perfil final combina tus ejes con las preguntas de elección forzada, pero sin tratarlas como un bono bruto que distorsione el resultado. No es una escala validada psicométricamente.
         </p>
       </details>
     </section>
@@ -109,10 +111,11 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>Cuestionario divulgativo. Procesamiento local, sin almacenamiento de datos personales.</p>
+      <p id="privacyFooter">Cuestionario divulgativo. Procesamiento local, sin almacenamiento de datos personales.</p>
     </div>
   </footer>
 
+  <script src="collector-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
